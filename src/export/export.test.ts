@@ -19,14 +19,28 @@ test('serializeExport produces JSON that parseImport accepts', () => {
 test('journal survives an export/import round-trip, soft-deletes included', () => {
   const src = createRepository(createTestDb());
   src.append([
-    { metricId: 'steps', timestamp: 1000, value: 10, textValue: null, meta: null },
-    { metricId: 'mood', timestamp: 2000, value: 4, textValue: null, meta: null },
+    {
+      metricId: 'steps',
+      timestamp: 1000,
+      value: 10,
+      textValue: null,
+      meta: null,
+    },
+    {
+      metricId: 'mood',
+      timestamp: 2000,
+      value: 4,
+      textValue: null,
+      meta: null,
+    },
   ]);
   const first = src.getObservations({ from: 0, to: 3000 })[0];
   if (!first) throw new Error('expected an observation');
   src.correct(first.id, { value: 20, textValue: null, meta: null });
 
-  const json = serializeExport(buildExport(src.getAllObservations(), Date.now()));
+  const json = serializeExport(
+    buildExport(src.getAllObservations(), Date.now()),
+  );
   const data = parseImport(json);
 
   const dst = createRepository(createTestDb());

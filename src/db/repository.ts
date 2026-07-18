@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import type { Db } from './client';
-import { observations } from './schema';
+import { collectorCheckpoints, observations } from './schema';
 
 // A new observation as supplied by a collector or form. Identity and
 // bookkeeping columns (id, createdAt, deletedAt) are assigned by the repository.
@@ -40,6 +40,8 @@ export type DailyValue = { day: string; value: number };
 export type Observation = typeof observations.$inferSelect;
 
 // The single entry point for all database access (spec §4, §6.2).
+export type Repository = ReturnType<typeof createRepository>;
+
 export function createRepository(db: Db) {
   return {
     // Append a batch of observations to the journal.
@@ -105,6 +107,28 @@ export function createRepository(db: Db) {
     importObservations(rows: Observation[]): void {
       if (rows.length === 0) return;
       db.insert(observations).values(rows).onConflictDoNothing().run();
+    },
+
+    // The unix-ms boundary a collector has read up to, or null if never run.
+    getCheckpoint(collectorId: string): number | null {
+      const [row] = db
+        .select()
+        .from(collectorCheckpoints)
+        .where(eq(collectorCheckpoints.collectorId, collectorId))
+        .all();
+      return row?.checkpoint ?? null;
+    },
+
+    // Move a collector's checkpoint forward (upsert).
+    setCheckpoint(collectorId: string, checkpoint: number): void {
+      const now = Date.now();
+      db.insert(collectorCheckpoints)
+        .values({ collectorId, checkpoint, updatedAt: now })
+        .onConflictDoUpdate({
+          target: collectorCheckpoints.collectorId,
+          set: { checkpoint, updatedAt: now },
+        })
+        .run();
     },
 
     // Live observations whose event time falls within the period, oldest first.

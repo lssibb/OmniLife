@@ -8,6 +8,13 @@
       "when": 1784377488753,
       "tag": "0000_sweet_spectrum",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1784390819929,
+      "tag": "0001_black_champions",
+      "breakpoints": true
     }
   ]
 }

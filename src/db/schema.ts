@@ -40,3 +40,12 @@ export const observations = sqliteTable(
     index('observations_created_at').on(t.createdAt),
   ],
 );
+
+// Per-collector bookmark: the unix-ms boundary up to which a collector has
+// already read and written observations (spec §4). Lets a missed background
+// run simply read a wider range instead of losing or duplicating data.
+export const collectorCheckpoints = sqliteTable('collector_checkpoints', {
+  collectorId: text('collector_id').primaryKey(),
+  checkpoint: integer('checkpoint').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+});

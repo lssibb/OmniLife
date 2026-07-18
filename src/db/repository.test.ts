@@ -252,3 +252,21 @@ test('importObservations inserts rows verbatim, preserving ids', () => {
 
   expect(dst.getAllObservations()).toEqual(rows);
 });
+
+test('getCheckpoint returns null before a collector has run', () => {
+  const repo = createRepository(createTestDb());
+  expect(repo.getCheckpoint('steps')).toBeNull();
+});
+
+test('setCheckpoint persists a checkpoint that getCheckpoint reads back', () => {
+  const repo = createRepository(createTestDb());
+  repo.setCheckpoint('steps', 1_700_000_000_000);
+  expect(repo.getCheckpoint('steps')).toBe(1_700_000_000_000);
+});
+
+test('setCheckpoint overwrites the previous checkpoint for a collector', () => {
+  const repo = createRepository(createTestDb());
+  repo.setCheckpoint('steps', 1000);
+  repo.setCheckpoint('steps', 2000);
+  expect(repo.getCheckpoint('steps')).toBe(2000);
+});
