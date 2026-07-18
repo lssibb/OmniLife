@@ -213,3 +213,42 @@ test('getDailyAggregates ignores soft-deleted observations after a correction', 
   // Only the corrected value counts, never 10 + 100.
   expect(daily).toEqual([{ day: '1970-01-01', value: 100 }]);
 });
+
+test('getAllObservations includes soft-deleted rows', () => {
+  const repo = createRepository(createTestDb());
+  repo.append([
+    {
+      metricId: 'steps',
+      timestamp: 1000,
+      value: 10,
+      textValue: null,
+      meta: null,
+    },
+  ]);
+  const original = repo.getObservations({ from: 0, to: 2000 })[0];
+  if (!original) throw new Error('expected an observation');
+  repo.correct(original.id, { value: 20, textValue: null, meta: null });
+
+  const all = repo.getAllObservations();
+  expect(all).toHaveLength(2);
+  expect(all.filter((r) => r.deletedAt !== null)).toHaveLength(1);
+});
+
+test('importObservations inserts rows verbatim, preserving ids', () => {
+  const src = createRepository(createTestDb());
+  src.append([
+    {
+      metricId: 'steps',
+      timestamp: 1000,
+      value: 10,
+      textValue: null,
+      meta: null,
+    },
+  ]);
+  const rows = src.getAllObservations();
+
+  const dst = createRepository(createTestDb());
+  dst.importObservations(rows);
+
+  expect(dst.getAllObservations()).toEqual(rows);
+});

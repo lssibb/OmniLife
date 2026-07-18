@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { STARTER_METRICS, type Metric } from '../metrics/registry';
-import { parseMeta, valueSchemaForMetric } from './schemas';
+import { parseImport, parseMeta, valueSchemaForMetric } from './schemas';
 
 function metric(id: string): Metric {
   const m = STARTER_METRICS.find((x) => x.id === id);
@@ -59,4 +59,44 @@ test('parseMeta validates a screen_time_app app name', () => {
 
 test('parseMeta throws for a metric that has no meta schema', () => {
   expect(() => parseMeta('steps', '{}')).toThrow();
+});
+
+const OBS = {
+  id: 'a',
+  metricId: 'steps',
+  timestamp: 1000,
+  value: 10,
+  textValue: null,
+  meta: null,
+  createdAt: 5,
+  deletedAt: null,
+};
+
+test('parseImport accepts a valid export envelope', () => {
+  const json = JSON.stringify({
+    version: 1,
+    exportedAt: 123,
+    observations: [OBS],
+  });
+  const data = parseImport(json);
+  expect(data.version).toBe(1);
+  expect(data.observations).toHaveLength(1);
+});
+
+test('parseImport rejects an unknown version', () => {
+  const json = JSON.stringify({ version: 2, exportedAt: 1, observations: [] });
+  expect(() => parseImport(json)).toThrow();
+});
+
+test('parseImport rejects malformed json', () => {
+  expect(() => parseImport('{not json')).toThrow();
+});
+
+test('parseImport rejects an observation missing required fields', () => {
+  const json = JSON.stringify({
+    version: 1,
+    exportedAt: 1,
+    observations: [{ id: 'a' }],
+  });
+  expect(() => parseImport(json)).toThrow();
 });

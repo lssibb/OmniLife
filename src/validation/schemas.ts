@@ -1,4 +1,6 @@
+import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { observations } from '../db/schema';
 import type { Metric } from '../metrics/registry';
 
 // Build the Zod schema that validates a user-entered value for a metric
@@ -61,4 +63,24 @@ export function parseMeta(
     default:
       throw new Error(`no meta schema for metric ${metricId}`);
   }
+}
+
+// Versioned export envelope (spec §6.1: import is never accepted unvalidated).
+export const EXPORT_VERSION = 1;
+
+const observationSchema = createSelectSchema(observations);
+
+const exportSchema = z.object({
+  version: z.literal(EXPORT_VERSION),
+  exportedAt: z.number(),
+  observations: z.array(observationSchema),
+});
+
+export type ExportData = z.infer<typeof exportSchema>;
+
+// Parse and validate an export file for import. Malformed JSON or a shape/version
+// mismatch throws — nothing enters the journal unvalidated (spec §6.1).
+export function parseImport(json: string): ExportData {
+  const parsed: unknown = JSON.parse(json);
+  return exportSchema.parse(parsed);
 }

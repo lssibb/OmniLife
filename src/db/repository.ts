@@ -36,6 +36,9 @@ export type DailyAggregateQuery = {
 
 export type DailyValue = { day: string; value: number };
 
+// A full observation row as stored in the journal.
+export type Observation = typeof observations.$inferSelect;
+
 // The single entry point for all database access (spec §4, §6.2).
 export function createRepository(db: Db) {
   return {
@@ -88,6 +91,20 @@ export function createRepository(db: Db) {
           deletedAt: null,
         })
         .run();
+    },
+
+    // Every row in the journal, including soft-deleted ones — the complete
+    // record for export and future sync. Ordered by id (uuid v7 → by time).
+    getAllObservations(): Observation[] {
+      return db.select().from(observations).orderBy(observations.id).all();
+    },
+
+    // Insert observation rows verbatim, preserving their ids and tombstones
+    // (for import). Existing ids are left untouched — last-write-wins by uuid v7
+    // is handled by a later sync layer, not here.
+    importObservations(rows: Observation[]): void {
+      if (rows.length === 0) return;
+      db.insert(observations).values(rows).onConflictDoNothing().run();
     },
 
     // Live observations whose event time falls within the period, oldest first.
