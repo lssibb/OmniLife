@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniLife — Сегодня (светлая, «полевой журнал»)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Manrope:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  :root{
+    --bg:#F2F6EF;        /* светлая бумага с зелёным подтоном */
+    --surface:#FFFFFF;
+    --ink:#22392C;       /* тёмно-хвойный вместо чёрного */
+    --primary:#3B9E63;   /* лиственный зелёный */
+    --muted:#7C9484;     /* шалфей */
+    --sun:#E0A63A;       /* солнечный акцент: ожидание, внимание */
+    --line:#DCE7DA;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg)}
+  body{
+    font-family:'Manrope',system-ui,sans-serif;
+    color:var(--ink);
+    display:flex;justify-content:center;
+    min-height:100vh;
+  }
+  .phone{
+    width:100%;max-width:400px;
+    min-height:100vh;
+    display:flex;flex-direction:column;
+    padding:20px 20px 0;
+  }
+
+  /* header */
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .wordmark{font-family:'Alegreya',serif;font-weight:700;font-size:22px;letter-spacing:.01em}
+  .wordmark i{color:var(--primary);font-style:normal}
+  .rec{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--primary);animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(59,158,99,.35)}50%{opacity:.6;box-shadow:0 0 0 6px rgba(59,158,99,0)}}
+
+  /* дата + кольцо дня */
+  .dayline{display:flex;align-items:center;gap:12px;margin:14px 0 22px}
+  .rings{flex-shrink:0}
+  .dayinfo .date{font-family:'Alegreya',serif;font-style:italic;font-size:16px}
+  .dayinfo .obs{font-size:12px;color:var(--muted);margin-top:2px}
+  .dayinfo .obs b{font-family:'JetBrains Mono',monospace;font-weight:400;color:var(--primary)}
+
+  /* metrics */
+  .metric{margin-bottom:20px}
+  .metric .val{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:38px;line-height:1.05;font-variant-numeric:tabular-nums}
+  .metric .val .unit{font-size:19px;font-weight:400;color:var(--muted)}
+  .metric .label{font-size:12px;color:var(--muted);margin-top:2px}
+  .row2{display:flex;gap:28px}
+
+  /* cards */
+  .card{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:16px;padding:16px;margin-bottom:14px;
+    box-shadow:0 1px 3px rgba(34,57,44,.05);
+  }
+  .card h3{font-family:'Alegreya',serif;font-weight:500;font-size:15px;color:var(--ink);margin-bottom:12px}
+
+  /* app bars */
+  .appline{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px}
+  .appline:last-child{margin-bottom:0}
+  .appname{width:86px;flex-shrink:0}
+  .bar{flex:1;height:6px;border-radius:3px;background:var(--bg);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--primary);border-radius:3px;width:0;transition:width .8s ease}
+  .apptime{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);width:52px;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* finance */
+  .fin{display:flex;align-items:baseline;justify-content:space-between}
+  .fin .sum{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:26px;font-variant-numeric:tabular-nums}
+  .chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .chip{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:var(--bg)}
+  .chip b{color:var(--ink);font-family:'JetBrains Mono',monospace;font-weight:400}
+  .addbtn{font-family:'Manrope',sans-serif;font-weight:600;color:#fff;background:var(--primary);border:none;border-radius:10px;padding:7px 14px;font-size:13px;cursor:pointer}
+
+  /* survey */
+  .survey{border-color:rgba(224,166,58,.6)}
+  .survey.done{border-color:var(--primary)}
+  .survey .state{display:flex;justify-content:space-between;align-items:center}
+  .survey .hint{font-size:14px}
+  .survey .when{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--sun)}
+  .survey.done .when{color:var(--primary)}
+  .startbtn{margin-top:12px;width:100%;background:var(--sun);border:none;color:#fff;border-radius:10px;padding:11px;font-family:'Manrope',sans-serif;font-weight:600;font-size:14px;cursor:pointer}
+
+  .q{display:none}
+  .q.active{display:block;animation:fadein .25s ease}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .q .qt{font-family:'Alegreya',serif;font-size:16px;margin-bottom:12px}
+  .scale{display:flex;gap:8px}
+  .scale button{
+    flex:1;aspect-ratio:1;border-radius:10px;border:1px solid var(--line);
+    background:var(--bg);color:var(--ink);font-family:'JetBrains Mono',monospace;font-size:16px;cursor:pointer;
+  }
+  .scale button:active{border-color:var(--primary);color:var(--primary);background:#fff}
+  .yn{display:flex;gap:8px}
+  .yn button{flex:1;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:12px;font-family:'Manrope',sans-serif;font-size:14px;cursor:pointer}
+  .progress{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:10px}
+  .donemsg{display:none;text-align:center;padding:6px 0;animation:fadein .4s ease}
+  .donemsg .big{font-family:'JetBrains Mono',monospace;color:var(--primary);font-size:16px;margin-bottom:4px}
+  .donemsg .small{font-size:12px;color:var(--muted)}
+
+  /* tabs */
+  .tabs{
+    margin-top:auto;position:sticky;bottom:0;
+    display:flex;background:var(--surface);border-top:1px solid var(--line);
+    padding:10px 0 18px;
+  }
+  .tab{flex:1;text-align:center;font-size:11px;color:var(--muted);cursor:pointer}
+  .tab.active{color:var(--primary)}
+  .tab .ic{font-family:'JetBrains Mono',monospace;font-size:16px;display:block;margin-bottom:3px}
+
+  @media (prefers-reduced-motion: reduce){
+    .dot{animation:none}
+    .bar i{transition:none}
+    .q.active,.donemsg{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div class="top">
+    <div class="wordmark">Omni<i>Life</i></div>
+    <div class="rec"><span class="dot"></span>запись</div>
+  </div>
+
+  <div class="dayline">
+    <!-- кольцо дня: годовые кольца, по кольцу на каждые ~10 наблюдений -->
+    <svg class="rings" width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
+      <circle cx="23" cy="23" r="4"  fill="none" stroke="#3B9E63" stroke-width="1.6" opacity=".9"/>
+      <circle cx="23" cy="23" r="9"  fill="none" stroke="#3B9E63" stroke-width="1.3" opacity=".6"/>
+      <circle cx="23" cy="23" r="14" fill="none" stroke="#3B9E63" stroke-width="1.1" opacity=".4"/>
+      <circle cx="23" cy="23" r="19" fill="none" stroke="#3B9E63" stroke-width="1"   opacity=".22" stroke-dasharray="88 32"/>
+    </svg>
+    <div class="dayinfo">
+      <div class="date">суббота, 18 июля</div>
+      <div class="obs"><b>34</b> наблюдения сегодня</div>
+    </div>
+  </div>
+
+  <div class="metric">
+    <div class="val" id="steps">0</div>
+    <div class="label">шагов</div>
+  </div>
+
+  <div class="row2">
+    <div class="metric">
+      <div class="val" id="screen">0<span class="unit">м</span></div>
+      <div class="label">экранное время</div>
+    </div>
+    <div class="metric">
+      <div class="val" id="active">0<span class="unit">мин</span></div>
+      <div class="label">активность</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Экран по приложениям</h3>
+    <div class="appline"><span class="appname">Telegram</span><span class="bar"><i data-w="78%"></i></span><span class="apptime">1ч 12м</span></div>
+    <div class="appline"><span class="appname">YouTube</span><span class="bar"><i data-w="55%"></i></span><span class="apptime">52м</span></div>
+    <div class="appline"><span class="appname">Chrome</span><span class="bar"><i data-w="34%"></i></span><span class="apptime">31м</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Траты сегодня</h3>
+    <div class="fin">
+      <span class="sum">1 240 ₽</span>
+      <button class="addbtn">+ трата</button>
+    </div>
+    <div class="chips">
+      <span class="chip">еда <b>840</b></span>
+      <span class="chip">транспорт <b>400</b></span>
+    </div>
+  </div>
+
+  <div class="card survey" id="surveyCard">
+    <h3>Вечерний опросник</h3>
+
+    <div id="surveyIdle">
+      <div class="state">
+        <span class="hint">4 вопроса · ~20 секунд</span>
+        <span class="when">21:30</span>
+      </div>
+      <button class="startbtn" onclick="startSurvey()">Заполнить сейчас</button>
+    </div>
+
+    <div id="surveyFlow" style="display:none">
+      <div class="progress" id="prog">1 / 4</div>
+
+      <div class="q active" data-q="1">
+        <div class="qt">Настроение сегодня</div>
+        <div class="scale">
+          <button onclick="next()">1</button><button onclick="next()">2</button><button onclick="next()">3</button><button onclick="next()">4</button><button onclick="next()">5</button>
+        </div>
+      </div>
+
+      <div class="q" data-q="2">
+        <div class="qt">Уровень энергии</div>
+        <div class="scale">
+          <button onclick="next()">1</button><button onclick="next()">2</button><button onclick="next()">3</button><button onclick="next()">4</button><button onclick="next()">5</button>
+        </div>
+      </div>
+
+      <div class="q" data-q="3">
+        <div class="qt">Качество сна прошлой ночью</div>
+        <div class="scale">
+          <button onclick="next()">1</button><button onclick="next()">2</button><button onclick="next()">3</button><button onclick="next()">4</button><button onclick="next()">5</button>
+        </div>
+      </div>
+
+      <div class="q" data-q="4">
+        <div class="qt">День был продуктивным?</div>
+        <div class="yn">
+          <button onclick="next()">Да</button>
+          <button onclick="next()">Нет</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="donemsg" id="surveyDone">
+      <div class="big">✓ записано в журнал</div>
+      <div class="small">4 наблюдения · 21:34</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active"><span class="ic">●</span>Сегодня</div>
+    <div class="tab"><span class="ic">▤</span>История</div>
+    <div class="tab"><span class="ic">₽</span>Финансы</div>
+    <div class="tab"><span class="ic">⚙</span>Настройки</div>
+  </div>
+</div>
+
+<script>
+  function countUp(el, target, format){
+    const dur = 900, t0 = performance.now();
+    function frame(t){
+      const p = Math.min((t - t0)/dur, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.innerHTML = format(Math.round(target * eased));
+      if (p < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  const fmt = n => n.toLocaleString('ru-RU').replace(/,/g,' ');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const steps = document.getElementById('steps');
+  const screen_ = document.getElementById('screen');
+  const active = document.getElementById('active');
+
+  if (reduced){
+    steps.textContent = fmt(8432);
+    screen_.innerHTML = '3<span class="unit">ч</span> 47<span class="unit">м</span>';
+    active.innerHTML = '26<span class="unit">мин</span>';
+  } else {
+    countUp(steps, 8432, fmt);
+    countUp(screen_, 227, m => {
+      const h = Math.floor(m/60), mm = m%60;
+      return h > 0 ? `${h}<span class="unit">ч</span> ${mm}<span class="unit">м</span>` : `${mm}<span class="unit">м</span>`;
+    });
+    countUp(active, 26, n => `${n}<span class="unit">мин</span>`);
+  }
+
+  requestAnimationFrame(() =>
+    document.querySelectorAll('.bar i').forEach(b => b.style.width = b.dataset.w)
+  );
+
+  let cur = 1;
+  function startSurvey(){
+    document.getElementById('surveyIdle').style.display = 'none';
+    document.getElementById('surveyFlow').style.display = 'block';
+  }
+  function next(){
+    const flow = document.getElementById('surveyFlow');
+    const q = flow.querySelector(`[data-q="${cur}"]`);
+    cur++;
+    const nq = flow.querySelector(`[data-q="${cur}"]`);
+    q.classList.remove('active');
+    if (nq){
+      nq.classList.add('active');
+      document.getElementById('prog').textContent = `${cur} / 4`;
+    } else {
+      flow.style.display = 'none';
+      document.getElementById('surveyDone').style.display = 'block';
+      document.getElementById('surveyCard').classList.add('done');
+    }
+  }
+</script>
+</body>
+</html>

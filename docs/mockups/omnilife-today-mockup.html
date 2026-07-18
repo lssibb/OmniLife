@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniLife — Сегодня (мокап)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;600&family=JetBrains+Mono:wght@400;700&family=Unbounded:wght@500&display=swap');
+
+  :root{
+    --bg:#000000;
+    --surface:#101613;
+    --primary:#2BD97A;
+    --muted:#5E7A6B;
+    --text:#E6F2EA;
+    --warn:#F5B841;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg)}
+  body{
+    font-family:'Manrope',system-ui,sans-serif;
+    color:var(--text);
+    display:flex;justify-content:center;
+    min-height:100vh;
+    position:relative;
+    /* точечная сетка — миллиметровка измерительного прибора */
+    background-image:radial-gradient(rgba(230,242,234,var(--grid-a,0)) 1.2px, transparent 1.2px);
+    background-size:22px 22px;
+  }
+  body[data-fx="off"]{--grid-a:0;--glow-a:0}
+  body[data-fx="subtle"]{--grid-a:.05;--glow-a:.13}
+  body[data-fx="bold"]{--grid-a:.11;--glow-a:.30}
+  /* дыхание: медленное зелёное свечение за верхом экрана */
+  .glow{
+    position:fixed;top:-140px;left:50%;
+    width:640px;height:520px;
+    transform:translateX(-50%);
+    background:radial-gradient(closest-side, rgba(43,217,122,var(--glow-a,0)), transparent 70%);
+    pointer-events:none;
+    animation:breathe 7s ease-in-out infinite;
+    z-index:0;
+  }
+  @keyframes breathe{
+    0%,100%{opacity:.5;transform:translateX(-50%) scale(1)}
+    50%{opacity:1;transform:translateX(-50%) scale(1.15)}
+  }
+  .phone{position:relative;z-index:1}
+  /* переключатель эффекта — только для мокапа */
+  .fxswitch{
+    position:fixed;bottom:76px;right:12px;z-index:5;
+    display:flex;flex-direction:column;gap:4px;
+    background:rgba(16,22,19,.9);border:1px solid rgba(94,122,107,.4);
+    border-radius:10px;padding:6px;
+  }
+  .fxswitch span{font-size:10px;color:var(--muted);text-align:center;font-family:'JetBrains Mono',monospace}
+  .fxswitch button{
+    background:none;border:1px solid rgba(94,122,107,.4);color:var(--muted);
+    border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;font-family:'Manrope',sans-serif;
+  }
+  .fxswitch button.on{border-color:var(--primary);color:var(--primary)}
+  .phone{
+    width:100%;max-width:400px;
+    min-height:100vh;
+    display:flex;flex-direction:column;
+    padding:20px 20px 0;
+  }
+
+  /* header */
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+  .wordmark{font-family:'Unbounded',sans-serif;font-weight:500;font-size:16px;letter-spacing:.02em}
+  .rec{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--primary);animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(43,217,122,.5)}50%{opacity:.55;box-shadow:0 0 0 6px rgba(43,217,122,0)}}
+  .date{font-size:12px;color:var(--muted);margin-bottom:24px}
+
+  /* metrics */
+  .metric{margin-bottom:22px}
+  .metric .val{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:40px;line-height:1.05;font-variant-numeric:tabular-nums}
+  .metric .val .unit{font-size:20px;font-weight:400;color:var(--muted)}
+  .metric .label{font-size:12px;color:var(--muted);margin-top:2px}
+  .row2{display:flex;gap:28px}
+
+  /* surface cards */
+  .card{background:var(--surface);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h3{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+
+  /* app bars */
+  .appline{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px}
+  .appline:last-child{margin-bottom:0}
+  .appname{width:86px;flex-shrink:0}
+  .bar{flex:1;height:6px;border-radius:3px;background:rgba(94,122,107,.25);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--primary);border-radius:3px;width:0;transition:width .8s ease}
+  .apptime{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);width:52px;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* finance */
+  .fin{display:flex;align-items:baseline;justify-content:space-between}
+  .fin .sum{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:28px;font-variant-numeric:tabular-nums}
+  .chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .chip{font-size:12px;color:var(--muted);border:1px solid rgba(94,122,107,.4);border-radius:20px;padding:3px 10px}
+  .chip b{color:var(--text);font-family:'JetBrains Mono',monospace;font-weight:400}
+  .addbtn{font-family:'JetBrains Mono',monospace;color:var(--primary);background:none;border:1px solid var(--primary);border-radius:10px;padding:6px 14px;font-size:14px;cursor:pointer}
+
+  /* survey card */
+  .survey{border:1px solid rgba(245,184,65,.35)}
+  .survey.done{border-color:rgba(43,217,122,.35)}
+  .survey .state{display:flex;justify-content:space-between;align-items:center}
+  .survey .hint{font-size:14px;color:var(--text)}
+  .survey .when{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--warn)}
+  .survey.done .when{color:var(--primary)}
+  .startbtn{margin-top:12px;width:100%;background:none;border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:10px;font-family:'Manrope',sans-serif;font-weight:600;font-size:14px;cursor:pointer}
+
+  /* survey flow */
+  .q{display:none}
+  .q.active{display:block;animation:fadein .25s ease}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .q .qt{font-size:15px;margin-bottom:12px}
+  .scale{display:flex;gap:8px}
+  .scale button{
+    flex:1;aspect-ratio:1;border-radius:10px;border:1px solid rgba(94,122,107,.4);
+    background:none;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:16px;cursor:pointer;
+  }
+  .scale button:active{border-color:var(--primary);color:var(--primary)}
+  .yn{display:flex;gap:8px}
+  .yn button{flex:1;border-radius:10px;border:1px solid rgba(94,122,107,.4);background:none;color:var(--text);padding:12px;font-family:'Manrope',sans-serif;font-size:14px;cursor:pointer}
+  .progress{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:10px}
+  .donemsg{display:none;text-align:center;padding:6px 0;animation:fadein .4s ease}
+  .donemsg .big{font-family:'JetBrains Mono',monospace;color:var(--primary);font-size:16px;margin-bottom:4px}
+  .donemsg .small{font-size:12px;color:var(--muted)}
+
+  /* tab bar */
+  .tabs{
+    margin-top:auto;position:sticky;bottom:0;
+    display:flex;background:var(--bg);border-top:1px solid rgba(94,122,107,.25);
+    padding:10px 0 18px;
+  }
+  .tab{flex:1;text-align:center;font-size:11px;color:var(--muted);cursor:pointer}
+  .tab.active{color:var(--primary)}
+  .tab .ic{font-family:'JetBrains Mono',monospace;font-size:16px;display:block;margin-bottom:3px}
+
+  @media (prefers-reduced-motion: reduce){
+    .dot{animation:none}
+    .glow{animation:none;opacity:.55}
+    .bar i{transition:none}
+    .q.active,.donemsg{animation:none}
+  }
+</style>
+</head>
+<body data-fx="bold">
+<div class="glow"></div>
+<div class="fxswitch">
+  <span>фон</span>
+  <button onclick="setFx('off',this)">выкл</button>
+  <button onclick="setFx('subtle',this)">тонко</button>
+  <button class="on" onclick="setFx('bold',this)">ярко</button>
+</div>
+<div class="phone">
+
+  <div class="top">
+    <div class="wordmark">OmniLife</div>
+    <div class="rec"><span class="dot"></span>запись</div>
+  </div>
+  <div class="date">суббота, 18 июля</div>
+
+  <div class="metric">
+    <div class="val" id="steps">0</div>
+    <div class="label">шагов</div>
+  </div>
+
+  <div class="row2">
+    <div class="metric">
+      <div class="val" id="screen">0<span class="unit">м</span></div>
+      <div class="label">экранное время</div>
+    </div>
+    <div class="metric">
+      <div class="val" id="active">0<span class="unit">мин</span></div>
+      <div class="label">активность</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Экран по приложениям</h3>
+    <div class="appline"><span class="appname">Telegram</span><span class="bar"><i data-w="78%"></i></span><span class="apptime">1ч 12м</span></div>
+    <div class="appline"><span class="appname">YouTube</span><span class="bar"><i data-w="55%"></i></span><span class="apptime">52м</span></div>
+    <div class="appline"><span class="appname">Chrome</span><span class="bar"><i data-w="34%"></i></span><span class="apptime">31м</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Траты сегодня</h3>
+    <div class="fin">
+      <span class="sum">1 240 ₽</span>
+      <button class="addbtn">+ трата</button>
+    </div>
+    <div class="chips">
+      <span class="chip">еда <b>840</b></span>
+      <span class="chip">транспорт <b>400</b></span>
+    </div>
+  </div>
+
+  <div class="card survey" id="surveyCard">
+    <h3>Вечерний опросник</h3>
+
+    <div id="surveyIdle">
+      <div class="state">
+        <span class="hint">4 вопроса · ~20 секунд</span>
+        <span class="when">21:30</span>
+      </div>
+      <button class="startbtn" onclick="startSurvey()">Заполнить сейчас</button>
+    </div>
+
+    <div id="surveyFlow" style="display:none">
+      <div class="progress" id="prog">1 / 4</div>
+
+      <div class="q active" data-q="1">
+        <div class="qt">Настроение сегодня</div>
+        <div class="scale">
+          <button onclick="next()">1</button><button onclick="next()">2</button><button onclick="next()">3</button><button onclick="next()">4</button><button onclick="next()">5</button>
+        </div>
+      </div>
+
+      <div class="q" data-q="2">
+        <div class="qt">Уровень энергии</div>
+        <div class="scale">
+          <button onclick="next()">1</button><button onclick="next()">2</button><button onclick="next()">3</button><button onclick="next()">4</button><button onclick="next()">5</button>
+        </div>
+      </div>
+
+      <div class="q" data-q="3">
+        <div class="qt">Качество сна прошлой ночью</div>
+        <div class="scale">
+          <button onclick="next()">1</button><button onclick="next()">2</button><button onclick="next()">3</button><button onclick="next()">4</button><button onclick="next()">5</button>
+        </div>
+      </div>
+
+      <div class="q" data-q="4">
+        <div class="qt">День был продуктивным?</div>
+        <div class="yn">
+          <button onclick="next()">Да</button>
+          <button onclick="next()">Нет</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="donemsg" id="surveyDone">
+      <div class="big">✓ записано в журнал</div>
+      <div class="small">4 наблюдения · 21:34</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active"><span class="ic">●</span>Сегодня</div>
+    <div class="tab"><span class="ic">▤</span>История</div>
+    <div class="tab"><span class="ic">₽</span>Финансы</div>
+    <div class="tab"><span class="ic">⚙</span>Настройки</div>
+  </div>
+</div>
+
+<script>
+  function setFx(mode, btn){
+    document.body.dataset.fx = mode;
+    document.querySelectorAll('.fxswitch button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+  }
+  // count-up больших чисел при загрузке (та самая единственная анимация значения)
+  function countUp(el, target, format){
+    const dur = 900, t0 = performance.now();
+    function frame(t){
+      const p = Math.min((t - t0)/dur, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.innerHTML = format(Math.round(target * eased));
+      if (p < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  const fmt = n => n.toLocaleString('ru-RU').replace(/,/g,' ');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const steps = document.getElementById('steps');
+  const screen_ = document.getElementById('screen');
+  const active = document.getElementById('active');
+
+  if (reduced){
+    steps.textContent = fmt(8432);
+    screen_.innerHTML = '3<span class="unit">ч</span> 47<span class="unit">м</span>';
+    active.innerHTML = '26<span class="unit">мин</span>';
+  } else {
+    countUp(steps, 8432, fmt);
+    countUp(screen_, 227, m => {
+      const h = Math.floor(m/60), mm = m%60;
+      return h > 0 ? `${h}<span class="unit">ч</span> ${mm}<span class="unit">м</span>` : `${mm}<span class="unit">м</span>`;
+    });
+    countUp(active, 26, n => `${n}<span class="unit">мин</span>`);
+  }
+
+  // бары приложений
+  requestAnimationFrame(() =>
+    document.querySelectorAll('.bar i').forEach(b => b.style.width = b.dataset.w)
+  );
+
+  // демо опросника
+  let cur = 1;
+  function startSurvey(){
+    document.getElementById('surveyIdle').style.display = 'none';
+    document.getElementById('surveyFlow').style.display = 'block';
+  }
+  function next(){
+    const flow = document.getElementById('surveyFlow');
+    const q = flow.querySelector(`[data-q="${cur}"]`);
+    cur++;
+    const nq = flow.querySelector(`[data-q="${cur}"]`);
+    q.classList.remove('active');
+    if (nq){
+      nq.classList.add('active');
+      document.getElementById('prog').textContent = `${cur} / 4`;
+    } else {
+      flow.style.display = 'none';
+      document.getElementById('surveyDone').style.display = 'block';
+      const card = document.getElementById('surveyCard');
+      card.classList.add('done');
+    }
+  }
+</script>
+</body>
+</html>
