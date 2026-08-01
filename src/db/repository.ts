@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import type { Db } from './client';
-import { collectorCheckpoints, observations } from './schema';
+import { collectorCheckpoints, metrics, observations } from './schema';
 
 // A new observation as supplied by a collector or form. Identity and
 // bookkeeping columns (id, createdAt, deletedAt) are assigned by the repository.
@@ -38,6 +38,9 @@ export type DailyValue = { day: string; value: number };
 
 // A full observation row as stored in the journal.
 export type Observation = typeof observations.$inferSelect;
+
+// A metric row as stored in the registry table.
+type MetricRow = typeof metrics.$inferSelect;
 
 // The single entry point for all database access (spec §4, §6.2).
 export type Repository = ReturnType<typeof createRepository>;
@@ -107,6 +110,22 @@ export function createRepository(db: Db) {
     importObservations(rows: Observation[]): void {
       if (rows.length === 0) return;
       db.insert(observations).values(rows).onConflictDoNothing().run();
+    },
+
+    // The metric registry as stored in the database.
+    getMetrics(): MetricRow[] {
+      return db.select().from(metrics).all();
+    },
+
+    // Write the registry, overwriting definitions that changed (upsert).
+    upsertMetrics(rows: MetricRow[]): void {
+      if (rows.length === 0) return;
+      for (const row of rows) {
+        db.insert(metrics)
+          .values(row)
+          .onConflictDoUpdate({ target: metrics.id, set: row })
+          .run();
+      }
     },
 
     // The unix-ms boundary a collector has read up to, or null if never run.
